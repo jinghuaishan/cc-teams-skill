@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{PROJECT_NAME}} · 需求池</title>
+<style>
+  :root {
+    --bg:        #0f0f14;
+    --surface:   #16161d;
+    --surface2:  #1e1e28;
+    --surface3:  #282835;
+    --fg:        #e8e8f0;
+    --muted:     #888899;
+    --border:    #2a2a3a;
+    --accent:    #6366f1;
+    --accent-dim: #6366f120;
+    --accent2:   #22c55e;
+    --warn:      #f59e0b;
+    --danger:    #ef4444;
+    --radius:    8px;
+  }
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+    background: var(--bg); color: var(--fg);
+    line-height: 1.6;
+  }
+
+  .page { max-width: 1400px; margin: 0 auto; padding: 2rem 2.5rem 4rem; }
+
+  /* Header */
+  .page-header {
+    display: flex; justify-content: space-between;
+    align-items: flex-end; flex-wrap: wrap; gap: 1rem;
+    padding-bottom: 1.25rem; border-bottom: 1px solid var(--border);
+    margin-bottom: 1.75rem;
+  }
+  .page-header h1 {
+    font-size: 1.65rem; font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .page-header h1 span { color: var(--accent); }
+  .page-meta {
+    font-size: 0.8rem; color: var(--muted);
+    font-family: 'SF Mono', monospace;
+  }
+
+  /* Stat cards */
+  .stats {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 1rem; margin-bottom: 1.75rem;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.25rem;
+  }
+  .stat-label {
+    font-size: 0.7rem; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--muted);
+    font-family: 'SF Mono', monospace;
+    margin-bottom: 0.5rem;
+  }
+  .stat-value {
+    font-size: 1.85rem; font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .stat-value.accent { color: var(--accent); }
+  .stat-value.warn   { color: var(--warn); }
+  .stat-value.ok     { color: var(--accent2); }
+
+  /* Kanban */
+  .kanban {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1rem; align-items: flex-start;
+  }
+  .column {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: flex; flex-direction: column;
+    min-height: 280px;
+  }
+  .column-header {
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between;
+    align-items: center;
+    background: var(--surface2);
+    border-top-left-radius: var(--radius);
+    border-top-right-radius: var(--radius);
+  }
+  .column-title {
+    font-size: 0.82rem; font-weight: 600;
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+  .column-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .column-dot.pending  { background: var(--muted); }
+  .column-dot.progress { background: var(--warn); }
+  .column-dot.done     { background: var(--accent2); }
+  .column-count {
+    font-family: 'SF Mono', monospace;
+    font-size: 0.72rem; color: var(--muted);
+    background: var(--surface3);
+    padding: 0.1rem 0.45rem; border-radius: 10px;
+  }
+  .column-body {
+    padding: 0.75rem;
+    display: flex; flex-direction: column; gap: 0.6rem;
+  }
+
+  /* Card */
+  .req-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.75rem 0.85rem;
+    transition: border-color 0.15s, transform 0.15s;
+  }
+  .req-card:hover {
+    border-color: var(--surface3);
+    transform: translateY(-1px);
+  }
+  .req-top {
+    display: flex; align-items: center; gap: 0.5rem;
+    margin-bottom: 0.4rem; flex-wrap: wrap;
+  }
+  .priority {
+    display: inline-block; padding: 0.12rem 0.45rem;
+    border-radius: 3px; font-size: 0.65rem;
+    font-family: 'SF Mono', monospace; font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .priority.p0 { background: #ef444420; color: var(--danger); }
+  .priority.p1 { background: #f59e0b20; color: var(--warn); }
+  .priority.p2 { background: #282835; color: var(--muted); }
+  .priority.p3 { background: var(--surface3); color: var(--muted); opacity: 0.7; }
+  .role-tag {
+    display: inline-block; padding: 0.1rem 0.4rem;
+    border-radius: 3px; font-size: 0.62rem;
+    font-family: 'SF Mono', monospace;
+    letter-spacing: 0.03em;
+  }
+  .role-tag.architect { background: #6366f120; color: #6366f1; }
+  .role-tag.designer  { background: #f59e0b20; color: #f59e0b; }
+  .role-tag.backend   { background: #22c55e20; color: #22c55e; }
+  .role-tag.frontend  { background: #06b6d420; color: #06b6d4; }
+  .role-tag.tester    { background: #8b5cf620; color: #8b5cf6; }
+  .req-title {
+    font-size: 0.85rem; font-weight: 500;
+    margin-bottom: 0.3rem;
+  }
+  .req-desc {
+    font-size: 0.75rem; color: var(--muted);
+    line-height: 1.5;
+  }
+  .req-desc b { color: var(--fg); }
+  .req-bottom {
+    display: flex; justify-content: space-between;
+    align-items: center; margin-top: 0.6rem;
+    padding-top: 0.5rem; border-top: 1px solid var(--border);
+  }
+  .req-owner {
+    font-size: 0.7rem; color: var(--muted);
+    font-family: 'SF Mono', monospace;
+  }
+  .req-actions { display: flex; gap: 0.5rem; }
+  .btn-sm {
+    padding: 0.25rem 0.6rem; border-radius: 4px;
+    font-size: 0.7rem; cursor: pointer;
+    background: var(--surface3); border: 1px solid var(--border);
+    color: var(--fg); transition: all 0.15s;
+  }
+  .btn-sm:hover { background: var(--accent-dim); border-color: var(--accent); }
+  .btn-sm.danger:hover { background: #ef444420; border-color: var(--danger); }
+
+  /* Verify link */
+  .verify-link {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    padding: 0.2rem 0.5rem; border-radius: 4px;
+    font-size: 0.7rem; text-decoration: none;
+    background: #22c55e15; color: var(--accent2);
+    border: 1px solid #22c55e30;
+    transition: all 0.15s;
+  }
+  .verify-link:hover { background: #22c55e25; }
+
+  /* Empty state */
+  .empty-state {
+    padding: 2rem; text-align: center;
+    color: var(--muted); font-size: 0.85rem;
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .kanban { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="page-header">
+    <h1><span>{{PROJECT_NAME}}</span> · 需求池</h1>
+    <div class="page-meta">
+      <b>{{PROJECT_TAGLINE}}</b><br>
+      最后更新：{{LAST_UPDATED}}
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-label">总需求</div>
+      <div class="stat-value accent" id="stat-total">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">待开发</div>
+      <div class="stat-value" id="stat-pending">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">进行中</div>
+      <div class="stat-value warn" id="stat-progress">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">已完成</div>
+      <div class="stat-value ok" id="stat-done">0</div>
+    </div>
+  </div>
+
+  <div class="kanban">
+    <!-- 待开发 -->
+    <div class="column">
+      <div class="column-header">
+        <div class="column-title">
+          <span class="column-dot pending"></span>
+          待开发
+        </div>
+        <span class="column-count" id="count-pending">0</span>
+      </div>
+      <div class="column-body" id="col-pending">
+        <!-- 卡片由 JS 动态生成 -->
+      </div>
+    </div>
+
+    <!-- 进行中 -->
+    <div class="column">
+      <div class="column-header">
+        <div class="column-title">
+          <span class="column-dot progress"></span>
+          进行中
+        </div>
+        <span class="column-count" id="count-progress">0</span>
+      </div>
+      <div class="column-body" id="col-progress">
+      </div>
+    </div>
+
+    <!-- 已完成 -->
+    <div class="column">
+      <div class="column-header">
+        <div class="column-title">
+          <span class="column-dot done"></span>
+          已完成
+        </div>
+        <span class="column-count" id="count-done">0</span>
+      </div>
+      <div class="column-body" id="col-done">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 需求数据存储
+let requirements = JSON.parse(localStorage.getItem('cc-teams-requirements') || '[]');
+
+// 渲染卡片
+function renderCard(req) {
+  const roleClass = req.role || 'backend';
+  const roleLabels = {
+    'architect': '架构师',
+    'designer': '产品设计师',
+    'backend': '后端开发',
+    'frontend': '前端开发',
+    'tester': '测试人员'
+  };
+
+  let verifyLink = '';
+  if (req.verifyUrl) {
+    verifyLink = `<a class="verify-link" href="${req.verifyUrl}" target="_blank">🔗 去验收</a>`;
+  }
+
+  return `
+    <div class="req-card" data-id="${req.id}" data-priority="${req.priority}">
+      <div class="req-top">
+        <span class="priority ${req.priority}">${req.priority.toUpperCase()}</span>
+        <span class="role-tag ${roleClass}">${roleLabels[roleClass] || roleClass}</span>
+        ${verifyLink}
+      </div>
+      <div class="req-title">${req.title}</div>
+      <div class="req-desc">${req.desc}</div>
+      <div class="req-bottom">
+        <span class="req-owner">Owner: ${req.owner || '未分配'}</span>
+        <div class="req-actions">
+          ${req.status === 'pending' ? `<button class="btn-sm" onclick="moveTo('${req.id}', 'progress')">开始</button>` : ''}
+          ${req.status === 'progress' ? `<button class="btn-sm" onclick="moveTo('${req.id}', 'done')">完成</button>` : ''}
+          ${req.status === 'done' ? `<button class="btn-sm" onclick="moveTo('${req.id}', 'pending')">返工</button>` : ''}
+          <button class="btn-sm danger" onclick="deleteReq('${req.id}')">删除</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// 渲染所有列
+function render() {
+  const cols = { pending: [], progress: [], done: [] };
+  requirements.forEach(req => {
+    if (cols[req.status]) cols[req.status].push(req);
+  });
+
+  ['pending', 'progress', 'done'].forEach(status => {
+    const col = document.getElementById(`col-${status}`);
+    if (cols[status].length === 0) {
+      col.innerHTML = '<div class="empty-state">暂无需求</div>';
+    } else {
+      col.innerHTML = cols[status]
+        .sort((a, b) => {
+          const p = { p0: 0, p1: 1, p2: 2, p3: 3 };
+          return (p[a.priority] || 9) - (p[b.priority] || 9);
+        })
+        .map(renderCard)
+        .join('');
+    }
+    document.getElementById(`count-${status}`).textContent = cols[status].length;
+  });
+
+  document.getElementById('stat-total').textContent = requirements.length;
+  document.getElementById('stat-pending').textContent = cols.pending.length;
+  document.getElementById('stat-progress').textContent = cols.progress.length;
+  document.getElementById('stat-done').textContent = cols.done.length;
+
+  localStorage.setItem('cc-teams-requirements', JSON.stringify(requirements));
+}
+
+// 移动卡片状态
+function moveTo(id, newStatus) {
+  const req = requirements.find(r => r.id === id);
+  if (req) {
+    req.status = newStatus;
+    render();
+  }
+}
+
+// 删除需求
+function deleteReq(id) {
+  if (confirm('确定删除此需求？')) {
+    requirements = requirements.filter(r => r.id !== id);
+    render();
+  }
+}
+
+// 添加新需求（供 team-lead 调用）
+function addRequirement(req) {
+  requirements.push({
+    id: 'req-' + Date.now(),
+    status: 'pending',
+    priority: 'p2',
+    ...req
+  });
+  render();
+}
+
+// 初始化
+render();
+
+// 自动刷新
+setInterval(() => {
+  const stored = JSON.parse(localStorage.getItem('cc-teams-requirements') || '[]');
+  if (JSON.stringify(stored) !== JSON.stringify(requirements)) {
+    requirements = stored;
+    render();
+  }
+}, 5000);
+</script>
+</body>
+</html>
